@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2448C7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}</style>
+<title>Kommaklar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+/* Layout: eine schmale Lernspalte (max. 560px), oben Fortschritt, Mitte der Satz als "Heftzeile", unten Aktionen. */
+:root{
+  --bg:#F3F6FA; --card:#FFFFFF; --ink:#18212F; --muted:#5A6578; --line:#D5DCE7;
+  --accent:#2448C7; --accent-soft:#E6ECFB;
+  --ok:#17804F; --ok-soft:#E3F4EB; --bad:#C2352B; --bad-soft:#FBE7E5; --opt:#A86400; --opt-soft:#FBF0DC;
+  --hl:#FFE89A;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151F; --card:#18202D; --ink:#E9EEF6; --muted:#9AA6BA; --line:#2E3A4D;
+  --accent:#8EA8FF; --accent-soft:#1E2A4A;
+  --ok:#5CCB93; --ok-soft:#14301F; --bad:#FF8A7E; --bad-soft:#3A1C1A; --opt:#F2B45A; --opt-soft:#3A2A12;
+  --hl:#5A4A10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151F; --card:#18202D; --ink:#E9EEF6; --muted:#9AA6BA; --line:#2E3A4D;
+  --accent:#8EA8FF; --accent-soft:#1E2A4A;
+  --ok:#5CCB93; --ok-soft:#14301F; --bad:#FF8A7E; --bad-soft:#3A1C1A; --opt:#F2B45A; --opt-soft:#3A2A12;
+  --hl:#5A4A10; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.55 var(--f-body);-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:2.1rem;font-weight:800;letter-spacing:-.02em}
+h1 .cm{color:var(--accent)}
+h2{font-size:1.3rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.btn{font:700 1.05rem var(--f-body);border:0;border-radius:12px;padding:14px 18px;cursor:pointer;background:var(--accent);color:var(--card);min-height:50px}
+.btn.secondary{background:var(--accent-soft);color:var(--accent)}
+.btn.ghost{background:transparent;color:var(--muted);text-decoration:underline;padding:8px;min-height:0;font-weight:400;font-size:.92rem}
+.btn:focus-visible,.gap:focus-visible,.opt:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+/* Fortschritt */
+.top{display:flex;align-items:center;gap:12px}
+.bar{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:8px;transition:width .3s}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem;min-width:3.5em;text-align:right}
+.x{background:none;border:0;color:var(--muted);font-size:1.5rem;cursor:pointer;padding:4px 8px;line-height:1}
+
+/* Satz */
+.sentence{font-size:1.38rem;line-height:2.35;padding:6px 4px;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(2.35em - 1px),var(--line) calc(2.35em - 1px),var(--line) 2.35em);word-break:normal}
+.unit{white-space:nowrap}
+.w{border-radius:6px;transition:background .2s}
+.w.hl{background:var(--hl);box-shadow:0 0 0 3px var(--hl)}
+.gap{position:relative;display:inline-block;width:.5em;height:1.4em;vertical-align:-.3em;border:0;background:none;padding:0;margin:0 0 0 .02em;font:inherit;color:var(--accent);cursor:pointer}
+.gap::before{content:"";position:absolute;top:-.35em;bottom:-.35em;left:-.45em;right:-.6em}
+.gap::after{content:"";position:absolute;left:.08em;width:.34em;bottom:.12em;height:3px;border-radius:2px;background:var(--line)}
+.gap .c{position:absolute;left:.02em;top:-.12em;font-weight:700;font-size:1.1em;line-height:1.4}
+.gap.on::after{display:none}
+.gap[disabled]{cursor:default}
+.gap.ok{color:var(--ok)}
+.gap.ok::after{display:none}
+.gap.missing{color:var(--bad)}
+.gap.missing .c{opacity:.9}
+.gap.missing::after{display:block;background:var(--bad);height:3px}
+.gap.extra{color:var(--bad)}
+.gap.extra .c{text-decoration:line-through}
+.gap.extra::after{display:block;background:var(--bad)}
+.gap.opt{color:var(--opt)}
+.gap.opt::after{display:block;background:var(--opt)}
+.gap.ask{background:var(--accent-soft);border-radius:4px}
+.gap.ask::after{display:block;background:var(--accent);height:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--muted)}
+.legend b{font-weight:700}
+.l-ok{color:var(--ok)} .l-bad{color:var(--bad)} .l-opt{color:var(--opt)}
+
+/* Feedback */
+.fb{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.fb.good{background:var(--ok-soft)}
+.fb.tip{background:var(--accent-soft)}
+.fb.bad{background:var(--bad-soft)}
+.fb .head{font-family:var(--f-display);font-weight:800;font-size:1.15rem}
+.fb.good .head{color:var(--ok)} .fb.bad .head{color:var(--bad)} .fb.tip .head{color:var(--accent)}
+.why{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.why li{display:flex;gap:10px;align-items:flex-start}
+.tag{flex:none;font:700 .78rem var(--f-body);padding:3px 7px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px}
+.merk{background:var(--card);border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
+.merk em{font-style:normal;color:var(--muted);font-size:.92rem}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt[disabled]{cursor:default}
+
+/* Übersicht */
+.stage{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.stage:first-of-type{border-top:0;padding-top:4px}
+.stage-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.locked{opacity:.5}
+.rules{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.85rem;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dot.s3{background:var(--ok)} .dot.s2{background:var(--opt)} .dot.s1{background:var(--bad)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700}
+.tools{display:grid;gap:10px;margin-top:10px}
+.tools div{display:flex;flex-direction:column;gap:2px}
+.score{font-family:var(--f-display);font-weight:800;font-size:3rem;line-height:1;font-variant-numeric:tabular-nums}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+
+<script>
+const SATZBANK = {"R1":["Wir brauchen Mehl [R1] Zucker [R1] Eier [-R2] und Butter.","In meiner Tasche sind Hefte [R1] Stifte [R1] ein Lineal [-R2] und mein Handy.","Es klingelte [R1] niemand öffnete.","Das war ein langer [R1] anstrengender Tag.","Sie trug einen roten [R1] viel zu großen Pullover.","Die Sonne schien [R1] die Vögel sangen [R1] alle hatten gute Laune.","Ich packte meine Sachen [R1] verabschiedete mich [-R2] und ging nach Hause.","Der Hund bellte [R1] die Katze fauchte [R1] das Baby weinte.","Wir besuchten Rom [R1] Florenz [R1] Venedig [-R2] und Mailand.","Er ist freundlich [R1] hilfsbereit [-R2] und immer pünktlich.","Die neuen [-R1] italienischen Schuhe waren teuer.","Wir wohnen in einem alten [-R1] englischen Landhaus.","Der Film war spannend [R1] lustig [R1] überraschend.","Lena lachte [R1] Tom schüttelte den Kopf.","Im Kühlschrank lagen Käse [R1] Joghurt [R1] Tomaten [-R2] und eine Gurke.","Wir standen früh auf [R1] frühstückten schnell [R1] fuhren los.","Die müden [R1] hungrigen Wanderer erreichten die Hütte.","Das Konzert war laut [R1] heiß [R1] einfach großartig.","Er kaufte sich ein neues [-R1] elektrisches Fahrrad.","Die Lehrerin erklärte die Aufgabe [R1] wir begannen sofort."],"R2":["Lisa spielt Gitarre [-R2] und singt im Chor.","Wir fahren entweder mit dem Bus [-R2] oder mit dem Rad.","Ich mag weder Rosenkohl [-R2] noch Spinat.","Sowohl die Schüler [-R2] als auch die Lehrer freuten sich.","Die Schulleiterin [-R2] sowie ihr Stellvertreter begrüßten die Gäste.","Möchtest du Tee [-R2] oder Kakao?","Er stand auf [-R2] und verließ den Raum.","Paul hat das Spiel gewonnen [-R2] und freut sich riesig.","Du kannst den Aufsatz heute [-R2] oder morgen abgeben.","Mein Vater kocht gern [-R2] und backt am Wochenende Brot.","Weder mein Bruder [-R2] noch meine Schwester waren zu Hause.","Sie öffnete das Fenster [-R2] und atmete tief durch.","Wir können ins Kino gehen [-R2] oder einen Film streamen.","Ich habe Hunger [-R2] und Durst.","Das Paket kam pünktlich [-R2] und unbeschädigt an.","Wir treffen uns entweder vor der Schule [-R2] oder am Bahnhof.","Die Kinder spielten im Garten [-R2] und lachten laut."],"R3":["Tim deckt den Tisch [R3?] und Mia kocht die Nudeln.","Es regnete stundenlang [R3?] und die Straßen standen unter Wasser.","Du kannst mitkommen [R3?] oder du bleibst hier.","Mein Bruder spielt Fußball [R3?] und meine Schwester tanzt Ballett.","Der Bus kam zu spät [R3?] und wir verpassten den Anfang.","Ich räume die Küche auf [R3?] und du bringst den Müll raus.","Die Ferien beginnen bald [R3?] und alle freuen sich darauf.","Lies das Buch zu Ende [R3?] oder gib es zurück.","Ich traf meinen Onkel [R3?] und seine Tochter war auch da.","Das Licht ging aus [R3?] und plötzlich war es still.","Wir können heute lernen [R3?] oder wir verschieben es auf morgen.","Anna schreibt die Einladungen [R3?] und Ben kauft die Getränke.","Die Musik war laut [R3?] und die Nachbarn beschwerten sich.","Der Akku war leer [R3?] und ich konnte niemanden anrufen.","Die Sonne ging unter [R3?] und es wurde kühl."],"R4":["Das Handy ist alt [R4] aber zuverlässig.","Nicht ich [R4] sondern mein Bruder hat angerufen.","Ich wollte kommen [R4] doch ich war krank.","Der Test war schwer [R4] aber machbar.","Er ist nicht faul [R4] sondern müde.","Wir haben lange gesucht [R4] jedoch nichts gefunden.","Das Essen war teuer [R4] aber lecker.","Sie kam nicht mit dem Bus [R4] sondern mit dem Fahrrad.","Ich habe keine Angst [R4] jedoch großen Respekt vor der Prüfung.","Das Wetter war kalt [R4] aber sonnig.","Er hat nicht nur gewonnen [R4] sondern auch einen Rekord aufgestellt.","Die Wohnung ist klein [R4] aber gemütlich.","Wir wollten grillen [R4] doch es fing an zu regnen.","Der Film war lang [R4] aber nie langweilig.","Einerseits freue ich mich auf die Reise [R4] andererseits habe ich Heimweh.","Das ist kein Hund [R4] sondern ein Wolf.","Sie ist jung [R4] aber sehr erfahren.","Ich mag Äpfel [-R2] und Birnen [R4] aber keine Bananen."],"R5":["Herr Kaya [R5] unser Klassenlehrer [R5] war krank.","Wir fahren nach Wien [R5] die Hauptstadt Österreichs.","Lena [R5] meine beste Freundin [R5] hat morgen Geburtstag.","Ich habe mit Frau Berger [R5] der Leiterin der Theater-AG [R5] gesprochen.","Bello [R5] unser alter Hund [R5] schläft den ganzen Tag.","Das ist Max [R5] mein Cousin aus Hamburg.","Berlin [R5] die größte Stadt Deutschlands [R5] hat fast vier Millionen Einwohner.","Goethe [R5] der berühmte Dichter [R5] lebte lange in Weimar.","Am Freitag besucht uns Herr Lang [R5] der Bürgermeister.","Mein Handy [R5] ein Geschenk meiner Oma [R5] ist schon fünf Jahre alt.","Karl [-R5] der Große war ein mächtiger Herrscher.","Der Rhein [R5] einer der längsten Flüsse Europas [R5] fließt durch Köln.","Unser Nachbar [R5] ein Koch [R5] hat uns zum Essen eingeladen.","Mia [R5] die Kapitänin unserer Mannschaft [R5] schoss das Siegtor.","Wir treffen uns bei Jonas [R5] dem Bruder von Lea.","Frau [-R5] Dr. Weber hat heute keine Sprechstunde."],"R6":["Ich treibe viel Sport [R6] vor allem Fußball.","Am Wochenende [R6] also am Samstag [R6] ist das Turnier.","Das Training findet zweimal statt [R6] und zwar dienstags und freitags.","Es gibt vier Jahreszeiten [R6] nämlich Frühling [R1] Sommer [R1] Herbst [-R2] und Winter.","Ich esse gern Obst [R6] besonders Erdbeeren.","Viele Tiere [R6] zum Beispiel Igel [R6] halten Winterschlaf.","Wir müssen das erledigen [R6] und zwar sofort.","Er spricht mehrere Sprachen [R6] nämlich Englisch [R1] Türkisch [-R2] und Spanisch.","In den Ferien [R6] das heißt ab nächster Woche [R6] ist die Bibliothek geschlossen.","Ich mag Musik [R6] vor allem Hip-Hop.","Manche Fächer [R6] insbesondere Mathe [R6] fallen mir schwer.","Wir sehen uns bald [R6] spätestens am Montag.","Bring etwas zu essen mit [R6] zum Beispiel Brötchen.","Im Sommer [R6] vor allem im August [R6] ist es hier sehr heiß.","Der Kurs findet einmal pro Woche statt [R6] und zwar montags.","Am Strand [R6] besonders am Nachmittag [R6] war es sehr voll."],"R7":["Der Test war [R7] das muss ich zugeben [R7] ziemlich schwer.","Mein Bruder hat [R7] das weiß ich genau [R7] mein Ladekabel genommen.","Das Konzert [R7] es war ausverkauft [R7] begann pünktlich.","Die Lösung ist [R7] glaub mir [R7] ganz einfach.","Der Ausflug wurde [R7] so hieß es [R7] wegen des Wetters abgesagt.","Unser Team hat [R7] du wirst es kaum glauben [R7] das Finale gewonnen.","Der Hund [R7] er hieß Bruno [R7] lief sofort zu mir.","Die Prüfung [R7] darauf kannst du dich verlassen [R7] wird nicht leicht.","Mein Opa [R7] er ist schon 85 [R7] fährt noch Fahrrad.","Das Spiel war [R7] da sind sich alle einig [R7] richtig spannend.","Der Täter ist [R7] so vermutet die Polizei [R7] durch ein Fenster eingestiegen.","Die Party [R7] es kamen über fünfzig Leute [R7] dauerte bis Mitternacht.","Ich habe [R7] das gebe ich zu [R7] die Hausaufgaben vergessen.","Das neue Café [R7] es liegt direkt am Markt [R7] hat super Kuchen."],"R8":["Jonas [R8] kommst du mit?","Das war knapp [R8] Leute!","Ach [R8] das ist schade.","Nein [R8] danke.","Ja [R8] ich habe die Hausaufgaben gemacht.","Kannst du mir [-R8] bitte helfen?","Hör mal [R8] Lisa [R8] wir müssen reden.","Oh [R8] wie schön!","Danke für deine Hilfe [R8] Mama.","Liebe Klasse [R8] morgen fällt der Unterricht aus.","Au [R8] das tut weh!","Das [R8] mein Freund [R8] ist nicht dein Ernst.","Leider ist das nicht möglich [R8] Herr Schmidt.","Doch [R8] ich komme mit.","Bitte [-R8] schließ die Tür.","Igitt [R8] das schmeckt ja furchtbar!","Ja [R8] Frau Özdemir [R8] ich habe es verstanden."],"R9":["Ich bleibe zu Hause [R9] weil ich erkältet bin.","Wenn es regnet [R9] fällt das Training aus.","Ich weiß nicht [R9] ob er kommt.","Mein Vater hat [R9] als er jung war [R9] Handball gespielt.","Ich hoffe [R9] dass du bald wieder gesund bist.","Obwohl sie müde war [R9] lernte sie weiter.","Nachdem wir gegessen hatten [R9] spielten wir Karten.","Kannst du mir sagen [R9] wie spät es ist?","Er lernte viel [R9] damit er die Prüfung besteht.","Bevor du gehst [R9] räum bitte dein Zimmer auf.","Während ich koche [R9] deckst du den Tisch.","Es war so kalt [R9] dass der See zufror.","Ich frage mich [R9] warum er nicht geantwortet hat.","Die Frage [R9] ob wir fahren [R9] ist noch offen.","Falls du Hilfe brauchst [R9] ruf mich an.","Sie lachte [R9] als sie den Brief las.","Dass du gewonnen hast [R9] freut mich sehr.","Er kam erst [R9] nachdem das Spiel begonnen hatte [R9] ins Stadion.","Wir gehen schwimmen [R9] sobald die Sonne scheint.","Ich weiß nicht [R9] wer das Fenster offen gelassen hat."],"R10":["Das Buch [R10] das du mir geliehen hast [R10] ist spannend.","Das ist alles [R10] was ich weiß.","Der Junge [R10] der neben mir sitzt [R10] heißt Emre.","Ich kenne ein Café [R10] in dem es super Waffeln gibt.","Die Stadt [R10] in der ich geboren bin [R10] liegt am Meer.","Wir besuchen meine Tante [R10] die in München wohnt.","Der Film [R10] den wir gestern gesehen haben [R10] war langweilig.","Das Mädchen [R10] dessen Fahrrad gestohlen wurde [R10] ging zur Polizei.","Hier ist der Ort [R10] wo wir uns kennengelernt haben.","Die Lehrerin [R10] der ich die Arbeit gegeben habe [R10] war zufrieden.","Er erzählte etwas [R10] was niemand glauben wollte.","Die Schuhe [R10] die ich mir gekauft habe [R10] sind zu klein.","Das Spiel [R10] auf das wir uns gefreut hatten [R10] fiel aus.","Mein Freund [R10] dem ich alles erzähle [R10] ist umgezogen.","Kennst du jemanden [R10] der Gitarre spielen kann?","Das ist das Beste [R10] was mir passieren konnte.","Die Nachbarn [R10] deren Hund immer bellt [R10] sind verreist.","Das Haus [R10] in dem meine Oma wohnt [R10] ist über hundert Jahre alt."],"R11":["Ich lerne viel [R11] um die Prüfung zu bestehen.","Sie ging [R11] ohne sich zu verabschieden.","Ich habe keine Lust [R11] heute noch aufzuräumen.","Er scheint [-R11] müde zu sein.","Anstatt zu lernen [R11] spielte er Videospiele.","Sie versprach [R11?] mitzukommen.","Ich freue mich darauf [R11] dich wiederzusehen.","Du brauchst [-R11] nicht zu warten.","Er hat vergessen [R11] den Müll rauszubringen.","Um pünktlich zu sein [R11] stand sie früh auf.","Es macht Spaß [R11] mit Freunden zu kochen.","Mein Opa pflegt [-R11] jeden Morgen spazieren zu gehen.","Wir haben beschlossen [R11] nächstes Jahr nach Italien zu fahren.","Er versuchte [R11?] zu lachen.","Sie half mir [R11] ohne lange zu fragen.","Ich habe die Absicht [R11] Medizin zu studieren.","Die Aufgabe ist [-R11] leicht zu lösen.","Er hat noch viel [-R11] zu tun.","Statt mir zu helfen [R11] lachte er nur.","Sie dachte nicht daran [R11] aufzugeben."],"R12":["Vor Freude strahlend [R12?] nahm sie die Urkunde entgegen.","Sie nahm die Urkunde entgegen [R12] vor Freude strahlend.","Der Hund [R12] nass bis auf die Haut [R12] schüttelte sich.","Laut singend [R12?] kam er die Treppe herunter.","Er kam die Treppe herunter [R12] laut singend.","Von der langen Reise erschöpft [R12?] schlief sie sofort ein.","Die Kinder [R12] müde und hungrig [R12] kamen nach Hause.","Das Ergebnis ist [R12?] grob geschätzt [R12?] doppelt so hoch.","Er verließ den Raum [R12] wütend über die Entscheidung.","Mit Gepäck beladen [R12?] stiegen wir in den Zug.","Die Torte [R12] frisch gebacken und noch warm [R12] stand auf dem Tisch.","Sie saß am Fenster [R12] in ein Buch vertieft.","Genau so [R12] mit viel Käse überbacken [R12] mag ich die Lasagne.","Er lief [R12?] vom Regen völlig durchnässt [R12?] nach Hause."],"R13":["Mein Bruder ist größer [-R13] als ich.","Die Aufgabe war leichter [R13] als ich dachte.","Er ist schneller [-R13] als sein Freund.","Sie singt [-R13] wie ein Profi.","Es kam alles anders [R13] als wir geplant hatten.","Der Kuchen schmeckt [-R13] wie bei Oma.","Er tat so [R13] als hätte er nichts gehört.","Die Reise war so schön [R13] wie wir es uns erhofft hatten.","Das Spiel war spannender [-R13] als erwartet.","Ich bin genauso alt [-R13] wie du.","Das dauerte länger [R13] als der Lehrer angekündigt hatte.","Sie ist klüger [R13] als alle denken.","Er rannte [-R13] wie der Blitz.","Mach es so [R13] wie ich es dir gezeigt habe.","Heute ist es wärmer [-R13] als gestern.","Er benahm sich [R13] als wäre nichts passiert."],"R14":["Er sagte [R9] dass er müde sei [R14] und ging schlafen.","Sie mag Musik [R6] vor allem Jazz [R14] und spielt Klavier.","Wir froren [R9] als es dunkel wurde [R14] und gingen nach Hause.","Ich rief an [R9] weil ich Hilfe brauchte [R14] und erklärte das Problem.","Herr Kaya [R5] unser Lehrer [R14] und seine Frau waren auch da.","Lena [R5] meine Schwester [R14] und ich fahren morgen weg.","Er lernte [R11] ohne eine Pause zu machen [R14] und schrieb eine Eins.","Das Buch [R10] das du mir empfohlen hast [R14] und der Film dazu haben mir gefallen.","Sie fragte [R9] ob ich Zeit habe [R14] und lud mich ins Kino ein.","Der Lehrer erklärte [R9] wie die Aufgabe funktioniert [R14] und verteilte die Blätter.","Ich traf Ben [R10] der gerade vom Training kam [R14] und wir gingen zusammen nach Hause.","Wir warteten [R9] bis der Regen aufhörte [R14] und liefen dann los."],"R15":["Nach dem langen Training am Abend [-R15] gingen wir essen.","Der Junge mit der roten Jacke [-R15] ist mein Cousin.","Wegen des schlechten Wetters [-R15] wurde das Spiel abgesagt.","Am letzten Tag der Sommerferien [-R15] waren wir im Freibad.","Alle Schülerinnen und Schüler der zehnten Klassen [-R15] schreiben morgen eine Arbeit.","Trotz der vielen Hausaufgaben [-R15] hatte ich noch Zeit zum Spielen.","Die Frau mit dem großen Hut [-R15] stand direkt vor mir.","In der kleinen Bäckerei an der Ecke [-R15] gibt es die besten Brötchen.","Ich habe gestern Abend [-R15] meine Oma angerufen.","Seit dem Beginn des neuen Schuljahres [-R15] fahre ich mit dem Rad.","Das Ergebnis der Mathearbeit [-R15] war besser [-R13] als erwartet.","Nach einer langen Reise mit Zug und Bus [-R15] kamen wir am Meer an.","Mein bester Freund aus der Grundschule [-R15] wohnt jetzt in Hamburg.","Während der Pause auf dem Schulhof [-R15] haben wir Fußball gespielt.","Ich finde [-R15] den neuen Film richtig gut."]};
+
+const RULES = {
+  R1:{name:"Aufzählung ohne Bindewort",merk:"Gleichrangige Wörter, Wortgruppen oder Hauptsätze, die nicht mit und/oder verbunden sind, trennst du mit Komma.",pruef:"Könntest du hier „und“ dazwischensetzen? Dann sind die Teile gleichrangig.",bsp:"Wir brauchen Mehl, Zucker, Eier und Butter."},
+  R2:{name:"Kein Komma bei und/oder",merk:"Werden Wörter oder Wortgruppen mit und, oder, sowie, weder … noch, entweder … oder verbunden, steht kein Komma.",pruef:"Verbindet das Bindewort nur zwei Satzteile und nicht zwei ganze Sätze?",bsp:"Lisa spielt Gitarre und singt im Chor."},
+  R3:{name:"Zwei Hauptsätze mit und/oder",merk:"Verbindet und/oder zwei vollständige Hauptsätze, darfst du ein Komma setzen, musst aber nicht.",pruef:"Steht links und rechts von „und“ ein vollständiger Satz mit eigenem Subjekt und Verb?",bsp:"Tim deckt den Tisch[,] und Mia kocht."},
+  R4:{name:"Gegensatz (aber, sondern …)",merk:"Vor entgegensetzenden Bindewörtern wie aber, sondern, doch, jedoch steht ein Komma.",pruef:"Wird hier ein Gegensatz ausgedrückt?",bsp:"Das Handy ist alt, aber zuverlässig."},
+  R5:{name:"Beisatz (Apposition)",merk:"Ein nachgestellter Beisatz erklärt ein Nomen genauer und wird mit Komma abgetrennt. Geht der Satz weiter, steht auch danach ein Komma.",pruef:"Weglass-Probe: Kannst du den Teil weglassen, ohne dass der Satz kaputtgeht?",bsp:"Herr Kaya, unser Klassenlehrer, war krank."},
+  R6:{name:"Nachgestellte Erläuterung",merk:"Erläuterungen mit und zwar, nämlich, vor allem, besonders, zum Beispiel, also werden mit Komma abgetrennt – geht der Satz weiter, auch danach.",pruef:"Erklärt der Teil das Vorherige genauer? Achte auf „vor allem“, „nämlich“, „und zwar“.",bsp:"Ich treibe viel Sport, vor allem Fußball."},
+  R7:{name:"Eingeschobener Satz",merk:"Ein ganzer Satz, der in einen anderen eingeschoben ist, steht zwischen zwei Kommas.",pruef:"Weglass-Probe: Bleibt ohne den Einschub ein vollständiger Satz übrig?",bsp:"Der Test war, das muss ich zugeben, schwer."},
+  R8:{name:"Anrede, Ausruf, Ja/Nein",merk:"Anreden, Ausrufe und Antwortwörter (ja, nein, danke) werden mit Komma abgetrennt. „bitte“ als Höflichkeitswort braucht kein Komma.",pruef:"Wird hier jemand angesprochen oder etwas ausgerufen?",bsp:"Jonas, kommst du mit? · Ach, das ist schade."},
+  R9:{name:"Nebensatz",merk:"Ein Nebensatz wird vom Hauptsatz mit Komma getrennt. Ist er eingeschoben, steht ein Komma davor und danach.",pruef:"Verb-am-Ende-Probe: Beginnt hier ein Teilsatz mit dass, weil, wenn, ob … und steht sein Verb am Ende?",bsp:"Ich bleibe zu Hause, weil ich erkältet bin."},
+  R10:{name:"Relativsatz",merk:"Relativsätze (der, die, das, wo, was …) beziehen sich auf ein Wort davor und werden mit Komma abgetrennt – eingeschoben mit zwei Kommas.",pruef:"Bezieht sich „der/die/das“ auf ein Nomen davor, und steht das Verb am Ende?",bsp:"Das Buch, das du mir geliehen hast, ist spannend."},
+  R11:{name:"Infinitivgruppe mit zu",merk:"Komma bei um/ohne/statt … zu, bei erweitertem Infinitiv und nach Ankündigungswörtern (darauf, daran, es). Kein Komma, wenn „zu + Verb“ zum Prädikat gehört (scheinen, brauchen, pflegen, sein/haben … zu). Steht nur „zu + Verb“ allein, darfst du wählen.",pruef:"Beginnt die Gruppe mit um/ohne/statt? Hängen weitere Wörter am „zu“-Verb? Oder gehört es zu scheinen/brauchen/haben?",bsp:"Ich lerne viel, um die Prüfung zu bestehen."},
+  R12:{name:"Partizipgruppe",merk:"Am Satzanfang oder eingeschoben darfst du eine Partizipgruppe abtrennen. Pflicht ist das Komma, wenn sie am Satzende oder direkt nach einem Nomen steht.",pruef:"Steht die Gruppe am Satzende oder direkt nach einem Nomen?",bsp:"Sie nahm die Urkunde entgegen, vor Freude strahlend."},
+  R13:{name:"Vergleich mit als/wie",merk:"Vor als oder wie steht nur dann ein Komma, wenn ein Nebensatz mit gebeugtem Verb folgt.",pruef:"Folgt nach „als“ oder „wie“ ein gebeugtes Verb?",bsp:"größer als ich · leichter, als ich dachte"},
+  R14:{name:"Komma bleibt vor und",merk:"Endet vor und/oder ein Nebensatz oder Einschub, bleibt sein schließendes Komma stehen – auch vor „und“.",pruef:"Endet direkt vor dem „und“ ein Nebensatz oder Einschub?",bsp:"Er sagte, dass er müde sei, und ging schlafen."},
+  R15:{name:"Kein Komma ohne Grund",merk:"Nur weil ein Satz lang ist, braucht er kein Komma. Zwischen Satzgliedern, z. B. nach einem langen Satzanfang oder zwischen Subjekt und Verb, steht keins.",pruef:"Hat der Teil vor der Lücke ein eigenes gebeugtes Verb? Ist es eine Aufzählung oder ein Zusatz? Wenn nein: kein Komma.",bsp:"Nach dem langen Training am Abend gingen wir essen."}
+};
+const STAGES = [
+  {name:"Reihungen", rules:["R1","R2","R3","R4"]},
+  {name:"Nebensätze", rules:["R9","R10"]},
+  {name:"Zusätze und Einschübe", rules:["R5","R6","R7","R8"]},
+  {name:"Infinitive und Vergleiche", rules:["R11","R13"]},
+  {name:"Profi-Mix", rules:["R12","R14","R15"]}
+];
+const ROUND = 10;
+
+/* ---------- Daten ---------- */
+function parse(text){
+  const words=[], gaps=[];
+  for(const t of text.split(" ")){
+    const m=t.match(/^\[(-?)(R\d+)(\?)?\]$/);
+    if(m){ gaps[words.length-1]={type:m[1]?"trap":(m[3]?"opt":"req"), rule:m[2]}; }
+    else words.push(t);
+  }
+  for(let i=0;i<words.length-1;i++) if(!gaps[i]) gaps[i]={type:"none",rule:"R15"};
+  gaps.length=Math.max(0,words.length-1);
+  return {words,gaps};
+}
+const ITEMS=[];
+for(const [rule,list] of Object.entries(SATZBANK)) list.forEach((text,i)=>ITEMS.push({id:rule+"-"+(i+1),rule,...parse(text)}));
+
+/* ---------- Speicher (nur auf diesem Gerät) ---------- */
+const KEY="kommaklar-v1";
+function freshState(){return {stage:1,all:false,items:{},rules:{},recent:[],seenRules:{}}}
+let S=freshState();
+try{const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(freshState(),JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rs(r){return S.rules[r]||(S.rules[r]={right:0,wrong:0})}
+function mastery(r){const s=rs(r),n=s.right+s.wrong; if(n<5) return 0; const q=s.right/n; return q>=.85?3:q>=.6?2:1;}
+const MLABEL=["neu","üben","wackelig","sicher"];
+function maxStage(){return S.all?STAGES.length:S.stage}
+function unlockedRules(){return STAGES.slice(0,maxStage()).flatMap(s=>s.rules)}
+
+/* ---------- Auswahl: gemischt + Schwächen öfter ---------- */
+function weight(it){
+  const s=S.items[it.id]; const st=rs(it.rule); const err=st.wrong/(st.right+st.wrong+2);
+  const box=s?s.box:0; const fresh=s?1:1.6;
+  return (5-box)*fresh*(1+err*3);
+}
+function pickWeighted(arr){const w=arr.map(weight);let t=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<arr.length;i++){t-=w[i];if(t<=0)return arr[i]}return arr[arr.length-1]}
+function buildRound(){
+  const st=maxStage(), unlocked=unlockedRules(), newest=STAGES[st-1].rules;
+  const pool=ITEMS.filter(it=>unlocked.includes(it.rule));
+  const round=[], used=new Set();
+  for(let k=0;k<ROUND;k++){
+    const wantNew = st===1 || S.all || [0,3,6,8].includes(k);
+    let cand=pool.filter(it=>!used.has(it.id) && (st===1||S.all||(wantNew?newest.includes(it.rule):!newest.includes(it.rule))));
+    const last=round[round.length-1];
+    const noRepeat=cand.filter(it=>!last||it.rule!==last.rule);
+    if(noRepeat.length) cand=noRepeat;
+    if(!cand.length) cand=pool.filter(it=>!used.has(it.id));
+    const it=pickWeighted(cand); used.add(it.id);
+    const canFind = it.gaps.some(g=>g.type==="trap"||g.type==="req");
+    round.push({...it, mode: canFind && Math.random()<.3 ? "find" : "set"});
+  }
+  return round;
+}
+
+/* ---------- Ablauf ---------- */
+const app=document.getElementById("app");
+let R=null; // aktuelle Runde
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v] of Object.entries(attrs)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(k))}return e}
+
+function home(){
+  R=null; app.replaceChildren();
+  app.append(
+    h("header",{class:"card",style:"gap:14px"},
+      h("h1",{},"Komma",h("span",{class:"cm"},","),"klar"),
+      h("p",{class:"muted"},"Kurze Runden mit 10 Sätzen. Die Regeln kommen gemischt dran – was dir schwerfällt, kommt öfter."),
+      h("button",{class:"btn",onclick:startRound},"Runde starten")
+    ),
+    stagesCard(),
+    toolsCard(),
+    settingsCard()
+  );
+}
+function stagesCard(){
+  const c=h("section",{class:"card"},h("h2",{},"Deine Stufen"));
+  STAGES.forEach((s,i)=>{
+    const open=i<maxStage();
+    c.append(h("div",{class:"stage"+(open?"":" locked")},
+      h("div",{class:"stage-h"},h("h3",{},`Stufe ${i+1}: ${s.name}`),h("span",{class:"small muted"},open?"offen":"gesperrt")),
+      h("div",{class:"rules"},s.rules.map(r=>h("span",{class:"chip",title:MLABEL[mastery(r)]},h("i",{class:"dot s"+mastery(r)}),RULES[r].name)))
+    ));
+  });
+  c.append(h("div",{class:"legend"},h("span",{},h("b",{class:"l-ok"},"●")," sicher"),h("span",{},h("b",{class:"l-opt"},"●")," wackelig"),h("span",{},h("b",{class:"l-bad"},"●")," üben"),h("span",{},"○ noch neu")));
+  if(!S.all && S.stage<STAGES.length) c.append(h("p",{class:"small muted"},"Die nächste Stufe öffnet sich, wenn du etwa 80 % der Sätze der aktuellen Stufe richtig hast."));
+  return c;
+}
+function toolsCard(){
+  return h("section",{class:"card"},h("details",{style:"border:0;padding:0"},
+    h("summary",{},"Werkzeugkasten: 4 Proben"),
+    h("div",{class:"tools"},
+      tool("Verb-Probe","Suche die gebeugten Verben. Zwei gebeugte Verben bedeuten meist zwei Teilsätze – dazwischen liegt eine Grenze."),
+      tool("Verb-am-Ende-Probe","Steht das gebeugte Verb am Ende des Teilsatzes? Dann ist es ein Nebensatz und braucht ein Komma."),
+      tool("Und-Probe","Kannst du „und“ dazwischensetzen? Dann sind die Teile gleichrangig: Komma, wenn kein „und“ dasteht."),
+      tool("Weglass-Probe","Kannst du den Teil weglassen und der Satz bleibt vollständig? Dann ist es ein Zusatz: Komma davor und danach.")
+    )));
+}
+function tool(n,t){return h("div",{},h("b",{},n),h("span",{class:"muted"},t))}
+function settingsCard(){
+  const c=h("section",{class:"card"},
+    h("p",{class:"small muted"},"Dein Fortschritt wird nur auf diesem Gerät gespeichert. Es gibt kein Konto und keine Daten, die verschickt werden."));
+  const row=h("div",{class:"row"},
+    h("button",{class:"btn ghost",onclick:()=>{S.all=!S.all;save();home()}},S.all?"Testmodus aus (Stufen normal)":"Testmodus: alle Stufen öffnen"),
+    h("button",{class:"btn ghost",onclick:()=>{row.replaceChildren(h("div",{class:"confirm"},h("span",{class:"small"},"Wirklich alles löschen?"),h("button",{class:"btn secondary",style:"min-height:0;padding:8px 14px",onclick:()=>{S=freshState();save();home()}},"Ja, löschen"),h("button",{class:"btn ghost",onclick:home},"Abbrechen")))}},"Fortschritt zurücksetzen"));
+  c.append(row); return c;
+}
+
+function startRound(){ R={items:buildRound(),i:0,score:0,ruleErr:{},unlocked:null}; showTask(); }
+
+function showTask(){
+  const it=R.items[R.i];
+  if(!S.seenRules[it.rule]){ return intro(it.rule); }
+  const T={it, state:it.gaps.map(()=>false), tries:0, done:false};
+  if(it.mode==="find"){
+    // falsche Kommas an Fallen setzen, ein Pflichtkomma weglassen
+    const req=[],traps=[];
+    it.gaps.forEach((g,i)=>{ if(g.type==="req")req.push(i); if(g.type==="opt")T.state[i]=Math.random()<.5; if(g.type==="trap")traps.push(i); });
+    req.forEach(i=>T.state[i]=true);
+    traps.slice(0,2).forEach(i=>T.state[i]=true);
+    if(req.length && (traps.length===0 || Math.random()<.6)) T.state[req[Math.floor(Math.random()*req.length)]]=false;
+    T.start=T.state.slice();
+  }
+  R.T=T; renderTask();
+}
+
+function intro(rule){
+  S.seenRules[rule]=true; save();
+  const r=RULES[rule];
+  app.replaceChildren(topBar(),
+    h("section",{class:"card"},
+      h("span",{class:"eyebrow"},"Neue Regel"),
+      h("h2",{},r.name),
+      h("p",{},r.merk),
+      h("div",{class:"merk"},h("em",{},"Beispiel: "),r.bsp),
+      h("p",{class:"small muted"},"So prüfst du: "+r.pruef),
+      h("button",{class:"btn",onclick:showTask},"Verstanden – los geht's")
+    ));
+}
+
+function topBar(){
+  return h("div",{class:"top"},
+    h("button",{class:"x","aria-label":"Runde beenden",onclick:home},"×"),
+    h("div",{class:"bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":ROUND,"aria-valuenow":R.i},h("i",{style:`width:${R.i/ROUND*100}%`})),
+    h("span",{class:"count"},`${R.i+1} / ${ROUND}`));
+}
+
+function renderTask(fb){
+  const T=R.T,it=T.it;
+  const sent=h("p",{class:"sentence",id:"sentence"});
+  it.words.forEach((w,i)=>{
+    const word=h("span",{class:"w"+(T.hl&&T.hl.includes(i)?" hl":"")},w);
+    if(i<it.gaps.length){
+      const g=h("button",{class:"gap",type:"button","aria-label":`Lücke nach „${w}“`,"aria-pressed":String(T.state[i]),disabled:T.done||T.ask!=null},h("span",{class:"c"},T.state[i]?",":""));
+      if(T.state[i]) g.classList.add("on");
+      if(T.marks) g.classList.add(...(T.marks[i]?[T.marks[i]]:[]));
+      if(T.marks&&T.marks[i]==="missing") g.firstChild.textContent=",";
+      if(T.ask===i) g.classList.add("ask");
+      g.addEventListener("click",()=>{T.state[i]=!T.state[i];T.hl=null;renderTask(fb)});
+      sent.append(h("span",{class:"unit"},word,g)," ");
+    } else sent.append(word);
+  });
+  const instr = it.mode==="find"
+    ? "Hier stimmt etwas nicht: Finde falsche und fehlende Kommas. Tippe auf ein Komma, um es zu löschen, oder auf eine Lücke, um eins zu setzen."
+    : "Setze die fehlenden Kommas. Tippe dazu auf die Lücke hinter einem Wort.";
+  const actions = T.done
+    ? h("button",{class:"btn",onclick:next},R.i+1<ROUND?"Weiter":"Runde auswerten")
+    : T.ask!=null ? null
+    : h("div",{class:"row"},
+        T.tries>0?h("button",{class:"btn secondary",onclick:reveal},"Lösung zeigen"):null,
+        h("button",{class:"btn",onclick:check},"Prüfen"));
+  app.replaceChildren(topBar(),
+    h("section",{class:"card"},
+      h("span",{class:"eyebrow"},it.mode==="find"?"Fehler finden":"Kommas setzen"),
+      h("p",{class:"small muted"},instr),
+      sent,
+      T.marks?legend():null),
+    fb||null, actions);
+}
+function legend(){return h("div",{class:"legend"},h("span",{},h("b",{class:"l-ok"},",")," richtig"),h("span",{},h("b",{class:"l-bad"},",")," fehlt / zu viel"),h("span",{},h("b",{class:"l-opt"},",")," freigestellt"))}
+
+function evaluate(T){
+  const missing=[],extra=[];
+  T.it.gaps.forEach((g,i)=>{
+    if(g.type==="req"&&!T.state[i]) missing.push(i);
+    if((g.type==="trap"||g.type==="none")&&T.state[i]) extra.push(i);
+  });
+  return {missing,extra};
+}
+function marksFor(T){
+  return T.it.gaps.map((g,i)=>{
+    if(g.type==="opt") return "opt";
+    if(g.type==="req") return T.state[i]?"ok":"missing";
+    if(T.state[i]) return "extra";
+    return null;
+  });
+}
+function explain(T,onlyWrong){
+  const it=T.it, items=[];
+  const {missing,extra}=evaluate(T);
+  const wrong=new Set([...missing,...extra]);
+  it.gaps.forEach((g,i)=>{
+    if(g.type==="none"&&!wrong.has(i)) return;
+    if(onlyWrong&&!wrong.has(i)) return;
+    const after=it.words[i+1], before=it.words[i];
+    let txt;
+    if(g.type==="req") txt=`Komma nach „${before}“`;
+    else if(g.type==="opt") txt=`Nach „${before}“ darfst du wählen`;
+    else txt=`Kein Komma nach „${before}“`;
+    items.push(h("li",{},h("span",{class:"tag"},g.rule),h("div",{},h("b",{},txt+": "),RULES[g.rule].name+". ",h("span",{class:"muted"},RULES[g.rule].merk))));
+  });
+  return h("ul",{class:"why"},items);
+}
+function hlFor(T,idx){ // Signalwort: meist das Wort direkt nach der Lücke
+  return idx.map(i=>T.it.gaps[i].rule==="R15"?i:i+1);
+}
+
+function check(){
+  const T=R.T; const {missing,extra}=evaluate(T);
+  if(!missing.length&&!extra.length){ return success(); }
+  T.tries++;
+  const wrongIdx=[...missing,...extra];
+  if(!T.firstWrong) T.firstWrong=wrongIdx;
+  if(T.tries===1){
+    const parts=[];
+    if(missing.length) parts.push(`${missing.length} Komma${missing.length>1?"s":""} ${missing.length>1?"fehlen":"fehlt"}`);
+    if(extra.length) parts.push(`${extra.length} Komma${extra.length>1?"s sind":" ist"} zu viel`);
+    renderTask(h("div",{class:"fb tip"},h("span",{class:"head"},"Noch nicht ganz"),h("p",{},parts.join(", ")+". Schau dir den Satz noch einmal an.")));
+  } else if(T.tries===2){
+    T.hl=hlFor(T,wrongIdx);
+    const g=T.it.gaps[wrongIdx[0]];
+    renderTask(h("div",{class:"fb tip"},h("span",{class:"head"},"Tipp"),h("p",{},"Achte auf die markierten Stellen."),h("p",{},h("b",{},"Prüffrage: "),RULES[g.rule].pruef)));
+  } else reveal();
+}
+function record(T,firstTry,solved){
+  const s=S.items[T.it.id]||(S.items[T.it.id]={box:0,seen:0});
+  s.seen++; s.box = firstTry? Math.min(4,s.box+1) : solved? s.box : 0;
+  const {missing,extra}=evaluate(T), wrong=new Set([...missing,...extra]);
+  const ruleWrong=new Set();
+  if(!firstTry){ // bei Fehlversuchen zählen die zuerst falsch gesetzten Stellen
+    (T.firstWrong||[]).forEach(i=>ruleWrong.add(T.it.gaps[i].rule));
+    wrong.forEach(i=>ruleWrong.add(T.it.gaps[i].rule));
+  }
+  T.it.gaps.forEach((g,i)=>{ if(g.type!=="none"&&!ruleWrong.has(g.rule)) rs(g.rule).right++; });
+  ruleWrong.forEach(r=>{rs(r).wrong++; R.ruleErr[r]=(R.ruleErr[r]||0)+1;});
+  if(firstTry) R.score++;
+  // Stufen-Freischaltung
+  const stRules=STAGES[S.stage-1].rules;
+  if(stRules.includes(T.it.rule)){ S.recent.push(firstTry?1:0); S.recent=S.recent.slice(-15); }
+  if(!S.all && S.stage<STAGES.length && S.recent.length>=12 && S.recent.reduce((a,b)=>a+b,0)/S.recent.length>=.8){
+    S.stage++; S.recent=[]; R.unlocked=S.stage;
+  }
+  save();
+}
+function success(){
+  const T=R.T; const firstTry=T.tries===0;
+  T.done=true; T.marks=marksFor(T); T.hl=null;
+  record(T,firstTry,true);
+  const reqIdx=T.it.gaps.map((g,i)=>g.type==="req"?i:-1).filter(i=>i>=0);
+  const fb=h("div",{class:"fb good"},h("span",{class:"head"},firstTry?"Richtig!":"Jetzt stimmt's!"),explain(T));
+  if(reqIdx.length && Math.random()<.35){ // Begründen
+    T.done=false; T.ask=reqIdx[Math.floor(Math.random()*reqIdx.length)];
+    return renderTask(askWhy(T));
+  }
+  renderTask(fb);
+}
+function askWhy(T){
+  const correct=T.it.gaps[T.ask].rule;
+  const pool=unlockedRules().filter(r=>r!==correct&&r!=="R15");
+  const opts=[correct]; while(opts.length<3&&pool.length){opts.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
+  opts.sort(()=>Math.random()-.5);
+  const box=h("div",{class:"fb tip"},h("span",{class:"head"},"Richtig! Und warum?"),h("p",{},`Warum steht nach „${T.it.words[T.ask]}“ ein Komma?`));
+  const list=h("div",{class:"opts"});
+  opts.forEach(r=>list.append(h("button",{class:"opt",onclick:e=>{
+    const ok=r===correct; [...list.children].forEach(b=>b.disabled=true);
+    e.currentTarget.classList.add(ok?"right":"wrong");
+    if(!ok){ list.children[opts.indexOf(correct)].classList.add("right"); rs(correct).wrong++; } else rs(correct).right++;
+    save();
+    T.done=true; const keep=T.ask; T.ask=null;
+    const res=h("div",{class:"fb "+(ok?"good":"bad")},h("span",{class:"head"},ok?"Genau!":"Nicht ganz"),explain(T));
+    T.ask=keep; renderTask(res); T.ask=null;
+  }},RULES[r].name)));
+  box.append(list); return box;
+}
+function reveal(){
+  const T=R.T;
+  if(!T.firstWrong){const {missing,extra}=evaluate(T);T.firstWrong=[...missing,...extra];}
+  T.done=true; T.marks=marksFor(T); T.hl=null;
+  record(T,false,false);
+  renderTask(h("div",{class:"fb bad"},h("span",{class:"head"},"So ist es richtig"),
+    h("p",{class:"small"},"Rot unterstrichen: hier fehlt ein Komma. Durchgestrichen: dieses Komma ist zu viel."),
+    explain(T)));
+}
+function next(){ R.i++; if(R.i>=ROUND) return endRound(); showTask(); }
+
+function endRound(){
+  const weak=Object.entries(R.ruleErr).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  app.replaceChildren(
+    h("section",{class:"card",style:"align-items:flex-start"},
+      h("span",{class:"eyebrow"},"Runde geschafft"),
+      h("div",{class:"score"},`${R.score}/${ROUND}`),
+      h("p",{class:"muted"},"beim ersten Versuch richtig"),
+      R.unlocked?h("div",{class:"fb good",style:"width:100%;box-sizing:border-box"},h("span",{class:"head"},`Stufe ${R.unlocked} ist offen!`),h("p",{},`Neu: ${STAGES[R.unlocked-1].name}. Ab jetzt mischen sich die neuen Regeln mit allem, was du schon kannst.`)):null,
+      weak.length?h("div",{style:"display:flex;flex-direction:column;gap:6px"},h("b",{},"Das kommt bald noch einmal dran:"),weak.map(([r])=>h("span",{},"• "+RULES[r].name))):h("p",{},"Keine Fehler – stark!")
+    ),
+    h("div",{class:"row"},h("button",{class:"btn secondary",onclick:home},"Übersicht"),h("button",{class:"btn",onclick:startRound},"Noch eine Runde")));
+}
+
+home();
+</script>
+
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
